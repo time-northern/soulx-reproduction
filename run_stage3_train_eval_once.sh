@@ -76,7 +76,7 @@ USER_BACKCHANNEL_LOSS_RATE="${USER_BACKCHANNEL_LOSS_RATE:-1.0}"
 
 EVAL_BASELINE="${EVAL_BASELINE:-0}"
 EVAL_AUGMENTED="${EVAL_AUGMENTED:-1}"
-RUN_EVAL="${RUN_EVAL:-0}"
+RUN_EVAL="${RUN_EVAL:-1}"
 TAIL_SEC="${TAIL_SEC:-0.0}"
 EVAL_LIMIT="${EVAL_LIMIT:-0}"
 EVAL_MAX_PER_LABEL="${EVAL_MAX_PER_LABEL:-50}"
@@ -217,7 +217,7 @@ write_run_record "train_done"
 
 if [[ "$RUN_EVAL" == "1" ]]; then
   if [[ ! -f run_easy_turn_compare.sh ]]; then
-    echo "RUN_EVAL=1 but run_easy_turn_compare.sh is not present in this minimal release."
+    echo "RUN_EVAL=1 but run_easy_turn_compare.sh is not present."
     exit 2
   fi
   export AUGMENTED_CKPT="$CKPT_PATH"

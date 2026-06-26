@@ -16,7 +16,9 @@ Python dependencies.
 - `train/data.py`: JSONL manifest dataset and collator for stage 1/2/3.
 - `configs/train_stage3_duplex.yaml`: default stage-3 duplex SFT config.
 - `run_train_stage3_duplex.sh`: SLURM/local wrapper for stage-3 training.
-- `run_stage3_train_eval_once.sh`: one-run training wrapper with optional eval.
+- `run_easy_turn_compare.sh`: Easy-Turn evaluation wrapper.
+- `run_stage3_train_eval_once.sh`: one-run training plus Easy-Turn eval wrapper.
+- `scripts/eval_easy_turn_state.py`: Easy-Turn evaluation implementation.
 
 ## Stage-3 Entry Point
 
@@ -85,15 +87,14 @@ Then run:
 bash run_train_stage3_duplex.sh
 ```
 
-For a single experiment wrapper:
+For a single train-and-eval experiment wrapper:
 
 ```bash
 RUN_NAME=my_stage3_run TRAIN_MAX_RECORDS=0 bash run_stage3_train_eval_once.sh
 ```
 
-`run_stage3_train_eval_once.sh` skips evaluation by default in this minimal
-release. Set `RUN_EVAL=1` only after adding the evaluation helper script used by
-your full project.
+`run_stage3_train_eval_once.sh` runs evaluation by default (`RUN_EVAL=1`) using
+`run_easy_turn_compare.sh`. Set `RUN_EVAL=0` to train only.
 
 ## Notes
 
@@ -102,4 +103,3 @@ your full project.
 - The default config paths assume the full SoulX-Duplug project layout.
 - The shell scripts support SLURM when `srun`/`sbatch` are available, and can
   also be run from an allocated node.
-
