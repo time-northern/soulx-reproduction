@@ -1,51 +1,46 @@
-# SoulX-Duplug Stage-3 Training Scripts
+# SoulX-Duplug 第三阶段训练脚本
 
-Minimal script-only release for the third-stage duplex state-prediction training
-used by **SoulX-Duplug: Plug-and-Play Streaming State Prediction Module for
-Realtime Full-Duplex Speech Conversation**.
+这是 **SoulX-Duplug: Plug-and-Play Streaming State Prediction Module for Realtime Full-Duplex Speech Conversation** 的第三阶段训练复现脚本整理版，主要对应论文中的 duplex state-prediction SFT 阶段。
 
-This repository intentionally contains only the selected training scripts and
-configuration. It is not a standalone copy of the full SoulX-Duplug codebase.
-To run it, place these files inside a complete SoulX-Duplug project that also
-contains the original `model/`, `config/`, tokenizer/model checkpoints, and
-Python dependencies.
+本仓库只保留第三阶段训练和评测相关的最小脚本与配置，不是完整的 SoulX-Duplug 工程。运行时需要把这些文件放回完整项目中，并确保完整项目里已经包含原始的 `model/`、`config/`、`service/`、预训练模型、tokenizer 和 Python 依赖环境。
 
-## Files
+## 文件说明
 
-- `train/train.py`: PyTorch Lightning training entrypoint.
-- `train/data.py`: JSONL manifest dataset and collator for stage 1/2/3.
-- `configs/train_stage3_duplex.yaml`: default stage-3 duplex SFT config.
-- `run_train_stage3_duplex.sh`: SLURM/local wrapper for stage-3 training.
-- `run_easy_turn_compare.sh`: Easy-Turn evaluation wrapper.
-- `run_stage3_train_eval_once.sh`: one-run training plus Easy-Turn eval wrapper.
-- `scripts/eval_easy_turn_state.py`: Easy-Turn evaluation implementation.
+- `train/train.py`：PyTorch Lightning 训练入口。
+- `train/data.py`：JSONL manifest 数据集读取、stage 1/2/3 样本拼接和 batch collator。
+- `configs/train_stage3_duplex.yaml`：第三阶段 duplex SFT 默认配置。
+- `run_train_stage3_duplex.sh`：第三阶段训练的 SLURM/local shell 封装。
+- `run_easy_turn_compare.sh`：Easy-Turn 评测封装脚本。
+- `run_stage3_train_eval_once.sh`：一次性训练并评测的实验脚本。
+- `scripts/eval_easy_turn_state.py`：Easy-Turn 评测实现。
 
-## Stage-3 Entry Point
+## 第三阶段入口
 
-The third stage is selected by:
+第三阶段由配置中的 `stage: duplex` 指定：
 
 ```yaml
 train_config:
   stage: duplex
 ```
 
-The Python entrypoint is:
+Python 训练入口为：
 
 ```bash
 python -m train.train --config configs/train_stage3_duplex.yaml \
   dataset_config.train_data_path=/path/to/stage3_manifest.jsonl
 ```
 
-The shell wrapper calls the same training module:
+也可以直接使用 shell 封装：
 
 ```bash
 bash run_train_stage3_duplex.sh
 ```
 
-## Manifest Format
+## Stage-3 Manifest 格式
 
-Stage-3 records should contain interleaved 160 ms chunks. Offline audio tokens
-are recommended for large training jobs.
+第三阶段训练数据是按 160 ms chunk 组织的流式样本。大规模训练建议提前离线抽取 `audio_tokens`，不要在训练时在线抽 token。
+
+示例：
 
 ```json
 {"chunks":[
@@ -55,7 +50,7 @@ are recommended for large training jobs.
 ]}
 ```
 
-Valid state labels are:
+支持的状态标签包括：
 
 - `idle`
 - `nonidle`
@@ -63,10 +58,11 @@ Valid state labels are:
 - `complete`
 - `incomplete`
 
-The dataset loader also accepts the corresponding special tokens, such as
-`<|user_complete|>`.
+数据加载器也接受对应的 special token 字符串，例如 `<|user_complete|>`。
 
-## Common Environment Variables
+## 常用环境变量
+
+运行前通常需要指定完整项目路径、conda 环境、训练 manifest、初始 LoRA checkpoint 和输出目录：
 
 ```bash
 export PROJECT_ROOT=/path/to/full/SoulX-Duplug
@@ -81,25 +77,51 @@ export BATCH_SIZE=32
 export LEARNING_RATE=2e-4
 ```
 
-Then run:
+启动训练：
 
 ```bash
 bash run_train_stage3_duplex.sh
 ```
 
-For a single train-and-eval experiment wrapper:
+启动一次训练并自动评测：
 
 ```bash
 RUN_NAME=my_stage3_run TRAIN_MAX_RECORDS=0 bash run_stage3_train_eval_once.sh
 ```
 
-`run_stage3_train_eval_once.sh` runs evaluation by default (`RUN_EVAL=1`) using
-`run_easy_turn_compare.sh`. Set `RUN_EVAL=0` to train only.
+`run_stage3_train_eval_once.sh` 默认会进行评测，即 `RUN_EVAL=1`，并调用 `run_easy_turn_compare.sh`。如果只想训练不评测，可以设置：
 
-## Notes
+```bash
+RUN_EVAL=0 bash run_stage3_train_eval_once.sh
+```
 
-- Do not commit datasets, Fisher audio, checkpoints, experiment outputs, or
-  SLURM logs to this repository.
-- The default config paths assume the full SoulX-Duplug project layout.
-- The shell scripts support SLURM when `srun`/`sbatch` are available, and can
-  also be run from an allocated node.
+## 评测说明
+
+`run_easy_turn_compare.sh` 默认使用 `data/SoulX-Duplug-Eval` 作为评测数据目录，使用 `AUGMENTED_CKPT` 指定待评测的训练 checkpoint。
+
+单独运行评测示例：
+
+```bash
+export PROJECT_ROOT=/path/to/full/SoulX-Duplug
+export CONDA_ENV_DIR=/path/to/conda/env
+export DATASET=data/SoulX-Duplug-Eval
+export CONFIG_PATH=config/config_fisher_en.yaml
+export AUGMENTED_CKPT=/path/to/checkpoint.ckpt
+export RESULT_DIR=eval_outputs/easy_turn_compare
+
+bash run_easy_turn_compare.sh
+```
+
+如果需要同时评测 baseline，可以设置：
+
+```bash
+export EVAL_BASELINE=1
+export BASELINE_CKPT=/path/to/SoulX-Duplug-0.6B-Bilingual.pth
+```
+
+## 注意事项
+
+- 本仓库不要提交数据集、Fisher 原始音频、checkpoint、实验输出或 SLURM 日志。
+- 默认路径假设这些脚本被放在完整 SoulX-Duplug 项目根目录下运行。
+- shell 脚本支持在 SLURM 集群中运行；如果已经处于计算节点或交互式资源中，也可以直接执行。
+- `scripts/eval_easy_turn_state.py` 依赖完整项目中的 `service.model.TurnModel`，因此单独 clone 本仓库不能直接完成评测。
