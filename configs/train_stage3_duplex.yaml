@@ -1,0 +1,57 @@
+model_config:
+  task: state_prediction
+  glm_tokenizer_path: pretrained_models/glm-4-voice-tokenizer
+  model_name: pretrained_models/Qwen3-0.6B-expand_vocab_v2
+  llm_dim: 1024
+  init_ckpt_path: ""
+  init_ckpt_path_lora: pretrained_models/SoulX-Duplug/SoulX-Duplug-0.6B-Bilingual.pth
+  enable_projector: true
+  freeze_projector: true
+  enable_lora: true
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+
+dataset_config:
+  train_data_path: data/stage3/training_data/p1_manifest_augmented.jsonl
+  batch_size: 32
+  num_workers: 4
+  split_size: 0.03
+  split_group_key: conversation_id
+  val_original_only: true
+  max_token_length: 1024
+
+train_config:
+  stage: duplex
+  optimizer: adamw
+  # Kept for script compatibility; true now uses warmup + cosine decay to min_lr.
+  linear_lr: true
+  learning_rate: 2.0e-4
+  min_lr: 2.0e-5
+  warmup_steps: 150
+  total_steps: 2000
+  total_epochs: 0
+  val_check_interval: 500
+  limit_val_batches: 1.0
+  log_every_n_steps: 20
+  accumulate_grad_batches: 1
+  precision: bf16-mixed
+  accelerator: gpu
+  strategy: auto
+  num_gpu_per_node: 1
+  num_node: 1
+  sync_batchnorm: false
+  default_root_dir: exp_outputs/stage3_duplex_aug_continue
+  save_step_checkpoints: [50, 100, 200, 500]
+  weight_decay: 0.01
+
+  # Boundary-biased continuation from the released stage-3 checkpoint.
+  # Lower context-state weights prevent idle/nonidle chunks from dominating
+  # the complete/incomplete decision boundary.
+  text_loss_rate: 0.3
+  eos_loss_rate: 1.0
+  idle_loss_rate: 0.1
+  nonidle_loss_rate: 0.1
+  user_complete_loss_rate: 3.0
+  user_incomplete_loss_rate: 2.0
+  user_backchannel_loss_rate: 4.0

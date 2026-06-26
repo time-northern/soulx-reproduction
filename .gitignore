@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Training data and generated artifacts
+data/
+pretrained_models/
+exp_outputs/
+eval_outputs/
+outputs/
+checkpoints/
+*.ckpt
+*.pth
+*.pt
+*.bin
+*.safetensors
+
+# Audio / archives / logs
+*.wav
+*.flac
+*.mp3
+*.zip
+*.tar
+*.tar.gz
+*.out
+*.log
+
+# Local editor / environment
+.env
+.envrc
+.vscode/
+.idea/
